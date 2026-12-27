@@ -51,6 +51,8 @@
 .message { -fx-text-fill:#bbc7d7; -fx-font-size:15px; }.keycap { -fx-padding:3 6; -fx-text-fill:#aebbcf; }
 .code-area { -fx-background-color:#11151c; -fx-font-family:Consolas; -fx-font-size:14px; -fx-padding:12 8; }
 .code-area .paragraph-text { -fx-padding:4 0; }
+.code-area .request-block { -fx-background-color:#131b25; }
+.code-area .request-active { -fx-background-color:#19302f; }
 .code-area .paragraph-text .text { -fx-font-family:'Consolas'; -fx-font-size:15px; }
 .gutter-play { -fx-fill:#6de4c2; -fx-stroke:#6de4c2; }
 .code-area .paragraph-box:has-caret { -fx-background-color:#1a222e; }

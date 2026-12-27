@@ -62,6 +62,7 @@ public class Launcher {
     int scanId;
     Thread worker;
     Document.Reply reply;
+    String displayedResponseKey;
     final String css = Launcher.class.getResource("/theme.css").toExternalForm();
 
     public void start(Stage s) {
@@ -191,7 +192,12 @@ public class Launcher {
                   update();
                 }
               });
-      editor.currentParagraphProperty().addListener((o, a, b) -> update());
+      editor.currentParagraphProperty().addListener(
+          (o, a, b) -> {
+            if (worker == null) showStoredResponse();
+            styleRequestBlocks();
+            update();
+          });
       var box = new VBox(nav, stack);
       box.setMinWidth(355);
       return box;
@@ -238,8 +244,32 @@ public class Launcher {
     }
 
     void restoreLastResponse() {
-      var saved = ResponseStore.load();
-      if (saved == null || saved.reply() == null) return;
+      var entry = ResponseStore.loadLatest();
+      if (entry == null || entry.saved().reply() == null) return;
+      displayedResponseKey = entry.key();
+      var saved = entry.saved();
+      reply = saved.reply();
+      status.setText(reply.status().isBlank() ? "上次结果" : reply.status());
+      stats.setText(saved.durationMillis() + " ms   " + reply.size());
+      caption.setText("上次结果 · " + saved.target());
+      caption.setVisible(true);
+      caption.setManaged(true);
+      message.setText("已恢复上次请求结果");
+      showTab(reply.body() == null ? 2 : 0);
+    }
+
+    void showStoredResponse() {
+      if (file == null) return;
+      var entry = ResponseStore.load(file, current());
+      if (entry == null) {
+        if (displayedResponseKey == null) return;
+        clear();
+        displayedResponseKey = null;
+        return;
+      }
+      if (entry.key().equals(displayedResponseKey)) return;
+      displayedResponseKey = entry.key();
+      var saved = entry.saved();
       reply = saved.reply();
       status.setText(reply.status().isBlank() ? "上次结果" : reply.status());
       stats.setText(saved.durationMillis() + " ms   " + reply.size());
@@ -469,8 +499,22 @@ public class Launcher {
     void parse() {
       items = Document.requests(editor.getText());
       highlight(editor);
+      styleRequestBlocks();
       gutter();
       tree();
+    }
+
+    void styleRequestBlocks() {
+      for (int i = 0; i < editor.getParagraphs().size(); i++)
+        editor.setParagraphStyle(i, java.util.List.of());
+      var active = current();
+      for (var request : items) {
+        var styles = new java.util.ArrayList<String>();
+        styles.add("request-block");
+        if (active != null && request == active) styles.add("request-active");
+        for (int line = request.start(); line < request.end(); line++)
+          if (line < editor.getParagraphs().size()) editor.setParagraphStyle(line, styles);
+      }
     }
 
     void gutter() {
@@ -676,6 +720,7 @@ public class Launcher {
       if (!all && r == null) return;
       String name = env.getText().strip(),
           target = all ? "整个文件（所有请求和脚本）" : r.method() + "  " + r.name();
+      var request = all ? null : r;
       // Execution is immediate. Unsaved editor content is saved automatically
       // so the selected engine always receives the text currently visible.
       if (!save()) return;
@@ -702,7 +747,7 @@ public class Launcher {
                             Engine.run(pb, Duration.ofSeconds(prefs.getInt("seconds", 60)));
                         var decoded = Document.decode(result.output());
                         Platform.runLater(
-                            () -> finish(decoded, "退出码 " + result.exitCode(), target, start));
+                            () -> finish(decoded, "退出码 " + result.exitCode(), target, start, request));
                       } catch (Exception ex) {
                         Platform.runLater(
                             () ->
@@ -715,7 +760,7 @@ public class Launcher {
                                         ""),
                                     "未完成",
                                     target,
-                                    start));
+                                    start, request));
                       }
                     });
         update();
@@ -725,14 +770,15 @@ public class Launcher {
       }
     }
 
-    void finish(Document.Reply data, String code, String target, long start) {
+      void finish(Document.Reply data, String code, String target, long start, Document.Request request) {
       worker = null;
       run.getStyleClass().remove("stop");
       run.setGraphic(icon("play"));
       reply = data;
       long duration = (System.nanoTime() - start) / 1_000_000;
       try {
-        ResponseStore.save(target, data, duration);
+        ResponseStore.save(file, request, target, data, duration);
+        displayedResponseKey = ResponseStore.key(file, request);
       } catch (java.io.IOException ignored) {
         // A response is still shown even when the local history file cannot be written.
       }
@@ -746,7 +792,8 @@ public class Launcher {
       caption.setVisible(true);
       caption.setManaged(true);
       showTab(data.body() == null ? 2 : 0);
-      update();
+        styleRequestBlocks();
+        update();
     }
   }
 }

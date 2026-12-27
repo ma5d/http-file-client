@@ -55,12 +55,14 @@ class EngineTest {
   void responseStoreRoundTrip() throws Exception {
     var reply = new Document.Reply("{\"ok\":true}", "content-type: application/json", "raw", "200 OK", "15 B");
     var target = "GET http://127.0.0.1/test";
-    ResponseStore.save(target, reply, 42);
-    var saved = ResponseStore.load();
+    var file = dir.resolve("sample.http");
+    var request = new Document.Request(0, 0, 2, "GET", "test");
+    ResponseStore.save(file, request, target, reply, 42);
+    var saved = ResponseStore.load(file, request);
     assertNotNull(saved);
-    assertEquals(target, saved.target());
-    assertEquals(reply.body(), saved.reply().body());
-    assertEquals(42, saved.durationMillis());
+    assertEquals(target, saved.saved().target());
+    assertEquals(reply.body(), saved.saved().reply().body());
+    assertEquals(42, saved.saved().durationMillis());
   }
 
   @Test
