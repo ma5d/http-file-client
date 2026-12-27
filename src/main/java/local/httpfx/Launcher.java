@@ -64,6 +64,7 @@ public class Launcher {
     Integer runningLine;
     Document.Reply reply;
     String displayedResponseKey;
+    String pendingRequestName;
     final String css = Launcher.class.getResource("/theme.css").toExternalForm();
 
     public void start(Stage s) {
@@ -119,8 +120,50 @@ public class Launcher {
       s.show();
       update();
       restoreLastResponse();
-      var last = Path.of(prefs.get("workspace", "examples")).toAbsolutePath();
-      if (Files.isDirectory(last)) scan(last);
+      var protocolTarget = protocolTarget();
+      if (protocolTarget != null && Files.isRegularFile(protocolTarget.file())) {
+        pendingRequestName = protocolTarget.name();
+        prefs.put("workspace", protocolTarget.file().getParent().toString());
+        prefs.put("last", protocolTarget.file().toString());
+        scan(protocolTarget.file().getParent());
+      } else {
+        var last = Path.of(prefs.get("workspace", "examples")).toAbsolutePath();
+        if (Files.isDirectory(last)) scan(last);
+      }
+    }
+
+    record ProtocolTarget(Path file, String name) {}
+
+    ProtocolTarget protocolTarget() {
+      for (String raw : getParameters().getRaw()) {
+        if (!raw.regionMatches(true, 0, "hfc://", 0, 6)) continue;
+        try {
+          int queryStart = raw.indexOf('?');
+          if (queryStart < 0) continue;
+          var values = new HashMap<String, String>();
+          for (String item : raw.substring(queryStart + 1).split("&", -1)) {
+            int equals = item.indexOf('=');
+            if (equals >= 0)
+              values.put(item.substring(0, equals).toLowerCase(), item.substring(equals + 1));
+          }
+          String folder = values.get("folder"), file = values.get("file");
+          if (folder == null || file == null || folder.isBlank() || file.isBlank()) continue;
+          var base = Path.of(stripQuotes(folder));
+          var candidate = Path.of(stripQuotes(file));
+          var path = (candidate.isAbsolute() ? candidate : base.resolve(candidate)).toAbsolutePath().normalize();
+          if (path.toString().matches("(?i).*\\.(http|rest)"))
+            return new ProtocolTarget(path, values.getOrDefault("name", ""));
+        } catch (RuntimeException ignored) {
+          // Invalid browser URL; continue with the normal workspace.
+        }
+      }
+      return null;
+    }
+
+    String stripQuotes(String value) {
+      return value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")
+          ? value.substring(1, value.length() - 1)
+          : value;
     }
 
     VBox left() {
@@ -495,6 +538,13 @@ public class Launcher {
       loading = false;
       clear();
       parse();
+      if (pendingRequestName != null && !pendingRequestName.isBlank()) {
+        items.stream()
+            .filter(r -> r.name().equals(pendingRequestName))
+            .findFirst()
+            .ifPresent(r -> editor.moveTo(r.line(), 0));
+        pendingRequestName = null;
+      }
     }
 
     void parse() {

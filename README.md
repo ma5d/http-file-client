@@ -4,6 +4,23 @@
 
 JavaFX 三栏工作区。使用 JDK 21、Maven 3.9 构建：`mvn package`。Windows 发布版使用 jpackage 自带的 Java 运行时，不依赖系统默认 Java。点击顶部目录切换工作区，Ctrl+S 保存，Shift+Alt+F 格式化 JSON，Ctrl+Enter 执行。执行不会弹出确认框；有未保存修改时会自动保存。每个请求的最后一次响应会保存到当前用户的 `.http-file-client/responses.json`，点击请求块或下次启动时自动恢复对应结果。examples 下的示例需要自行准备本地接口。
 
+## `hfc://` 浏览器协议
+
+Windows 上可以注册自定义协议，让浏览器直接打开请求文件：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/register-hfc-protocol.ps1 `
+  -ExePath 'D:\path\to\HTTP File Client.exe'
+```
+
+协议参数与网页端一致，直接传递原始值，不做 URL 编码：
+
+```text
+hfc://open?folder=D:\work\api&file=sample.http&name=login
+```
+
+`folder` 是工作区目录，`file` 是文件名或相对路径，`name` 是文件内部的请求名称。程序只接受 `.http` 和 `.rest` 文件，并会把 `name` 对应的请求定位到编辑器中。
+
 选择引擎后可分别配置可信启动文件的绝对路径，留空时从 PATH 查找。引擎、路径、超时以及 ijhttp 专用 JAVA_HOME 由 Java Preferences 按系统用户保存。不会自动切换引擎重试，以免重复发送写请求。
 
 - JetBrains ijhttp（默认）：从 https://www.jetbrains.com/ijhttp/download/ 单独获取。选择发行包的启动文件，并根据版本设置 JAVA_HOME。当前官方 ZIP 文档要求 JDK 25+。使用 `-L VERBOSE`，环境名通过 `--env` 传递。未自动指定私有环境文件。
