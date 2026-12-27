@@ -55,6 +55,10 @@
 .code-area .request-active { -fx-background-color:#19302f; }
 .code-area .paragraph-text .text { -fx-font-family:'Consolas'; -fx-font-size:15px; }
 .gutter-play { -fx-fill:#6de4c2; -fx-stroke:#6de4c2; }
+.gutter-control { -fx-padding:2; -fx-background-color:transparent; -fx-min-width:20; -fx-pref-width:20; -fx-min-height:20; -fx-pref-height:20; }
+.gutter-control:hover { -fx-background-color:#19302f; }
+.gutter-control .icon { -fx-fill:#6de4c2; -fx-stroke:#6de4c2; -fx-stroke-width:1.7; }
+.gutter-control:disabled { -fx-opacity:.22; }
 .code-area .paragraph-box:has-caret { -fx-background-color:#1a222e; }
 .code-area .lineno { -fx-background-color:transparent; -fx-text-fill:#60708a; -fx-font-family:Consolas; -fx-font-size:13px; -fx-padding:0 15 0 7; }
 .code-area .text { -fx-fill:#d5deea; }.code-area .caret { -fx-stroke:#edf3fc; }.code-area .selection { -fx-fill:#304866; }

@@ -61,6 +61,7 @@ public class Launcher {
     boolean loading, bom;
     int scanId;
     Thread worker;
+    Integer runningLine;
     Document.Reply reply;
     String displayedResponseKey;
     final String css = Launcher.class.getResource("/theme.css").toExternalForm();
@@ -519,26 +520,39 @@ public class Launcher {
 
     void gutter() {
       var numbers = LineNumberFactory.get(editor);
-      var runnable = new HashSet<Integer>();
-      if (engines.getValue() == Engine.HTTPYAC) items.forEach(r -> runnable.add(r.line()));
       editor.setParagraphGraphicFactory(i -> {
         var box = new HBox(numbers.apply(i));
         box.setAlignment(Pos.CENTER_LEFT);
         box.setMinHeight(25);
-        if (!runnable.isEmpty()) {
+        if (engines.getValue() == Engine.HTTPYAC) {
+          var request = items.stream().filter(r -> r.line() == i).findFirst().orElse(null);
           var slot = new StackPane();
           slot.setPrefWidth(22);
-          if (runnable.contains(i)) {
-            var play = style(icon("play"), "gutter-play");
-            slot.getChildren().add(play);
-            slot.setCursor(Cursor.HAND);
-            slot.setOnMouseClicked(e -> {
-              if (worker == null && i < editor.getParagraphs().size()) {
-                editor.moveTo(i, 0);
-                execute();
-              }
-              e.consume();
-            });
+          if (request != null) {
+            boolean running = runningLine != null && runningLine == i;
+            var control = new Button("", icon(running ? "stop" : "play"));
+            control.getStyleClass().add("gutter-control");
+            control.setFocusTraversable(false);
+            control.setTooltip(new Tooltip(running ? "取消当前请求" : "运行此请求"));
+            control.setAccessibleText(running ? "取消当前请求" : "运行此请求");
+            control.setDisable(worker != null && !running);
+            control.setOpacity(running || current() == request ? 1 : 0);
+            control.setOnMouseEntered(e -> control.setOpacity(1));
+            control.setOnMouseExited(
+                e -> {
+                  if (runningLine == null && current() != request) control.setOpacity(0);
+                });
+            control.setOnAction(
+                e -> {
+                  if (worker != null) {
+                    if (runningLine != null && runningLine == i) worker.interrupt();
+                  } else if (i < editor.getParagraphs().size()) {
+                    editor.moveTo(i, 0);
+                    execute();
+                  }
+                  e.consume();
+                });
+            slot.getChildren().add(control);
           }
           box.getChildren().add(slot);
         }
@@ -735,6 +749,8 @@ public class Launcher {
                 all ? 0 : r.line() + 1);
         clear();
         message.setText("正在发送请求…");
+        runningLine = all || r == null ? null : r.line();
+        gutter();
         run.setGraphic(icon("stop"));
         style(run, "stop");
         long start = System.nanoTime();
@@ -772,6 +788,8 @@ public class Launcher {
 
       void finish(Document.Reply data, String code, String target, long start, Document.Request request) {
       worker = null;
+      runningLine = null;
+      gutter();
       run.getStyleClass().remove("stop");
       run.setGraphic(icon("play"));
       reply = data;
