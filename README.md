@@ -2,7 +2,7 @@
 
 一个使用 JavaFX 编写的桌面 `.http` / `.rest` 文件客户端，界面参考 JetBrains HTTP Client 和 httpYac UI。
 
-JavaFX 三栏工作区。使用 JDK 21、Maven 3.9 构建：`mvn package`。Windows 发布版使用 jpackage 自带的 Java 运行时，不依赖系统默认 Java。点击顶部目录切换工作区，Ctrl+S 保存，Shift+Alt+F 格式化 JSON，Ctrl+Enter 执行。执行不会弹出确认框；有未保存修改时会自动保存。examples 下的示例需要自行准备本地接口。
+JavaFX 三栏工作区。使用 JDK 21、Maven 3.9 构建：`mvn package`。Windows 发布版使用 jpackage 自带的 Java 运行时，不依赖系统默认 Java。点击顶部目录切换工作区，Ctrl+S 保存，Shift+Alt+F 格式化 JSON，Ctrl+Enter 执行。执行不会弹出确认框；有未保存修改时会自动保存。最后一次响应会保存到当前用户的 `.http-file-client/last-response.json`，下次启动自动恢复。examples 下的示例需要自行准备本地接口。
 
 选择引擎后可分别配置可信启动文件的绝对路径，留空时从 PATH 查找。引擎、路径、超时以及 ijhttp 专用 JAVA_HOME 由 Java Preferences 按系统用户保存。不会自动切换引擎重试，以免重复发送写请求。
 

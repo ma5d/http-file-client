@@ -52,6 +52,18 @@ class EngineTest {
   }
 
   @Test
+  void responseStoreRoundTrip() throws Exception {
+    var reply = new Document.Reply("{\"ok\":true}", "content-type: application/json", "raw", "200 OK", "15 B");
+    var target = "GET http://127.0.0.1/test";
+    ResponseStore.save(target, reply, 42);
+    var saved = ResponseStore.load();
+    assertNotNull(saved);
+    assertEquals(target, saved.target());
+    assertEquals(reply.body(), saved.reply().body());
+    assertEquals(42, saved.durationMillis());
+  }
+
+  @Test
   void localHttpYac() throws Exception {
     String cli = System.getProperty("httpyac.test");
     Assumptions.assumeTrue(cli != null);

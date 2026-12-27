@@ -116,6 +116,7 @@ public class Launcher {
           });
       s.show();
       update();
+      restoreLastResponse();
       var last = Path.of(prefs.get("workspace", "examples")).toAbsolutePath();
       if (Files.isDirectory(last)) scan(last);
     }
@@ -234,6 +235,19 @@ public class Launcher {
       caption.setVisible(false);
       message.setText("等待发送请求");
       showTab(0);
+    }
+
+    void restoreLastResponse() {
+      var saved = ResponseStore.load();
+      if (saved == null || saved.reply() == null) return;
+      reply = saved.reply();
+      status.setText(reply.status().isBlank() ? "上次结果" : reply.status());
+      stats.setText(saved.durationMillis() + " ms   " + reply.size());
+      caption.setText("上次结果 · " + saved.target());
+      caption.setVisible(true);
+      caption.setManaged(true);
+      message.setText("已恢复上次请求结果");
+      showTab(reply.body() == null ? 2 : 0);
     }
 
     void showTab(int i) {
@@ -716,12 +730,18 @@ public class Launcher {
       run.getStyleClass().remove("stop");
       run.setGraphic(icon("play"));
       reply = data;
+      long duration = (System.nanoTime() - start) / 1_000_000;
+      try {
+        ResponseStore.save(target, data, duration);
+      } catch (java.io.IOException ignored) {
+        // A response is still shown even when the local history file cannot be written.
+      }
       status.setText(data.status().isEmpty() ? code : data.status());
       status.setStyle(
           "-fx-text-fill: "
               + (data.status().matches("[45].*") || code.equals("未完成") ? "#ff8b91" : "#6de4c2")
               + ";");
-      stats.setText((System.nanoTime() - start) / 1000000 + " ms   " + data.size());
+      stats.setText(duration + " ms   " + data.size());
       caption.setText(target);
       caption.setVisible(true);
       caption.setManaged(true);
