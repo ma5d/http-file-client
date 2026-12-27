@@ -1,0 +1,16 @@
+### 服务状态
+GET http://127.0.0.1:8080/health
+Accept: application/json
+
+### 查询列表
+GET http://127.0.0.1:8080/items?page=1
+Accept: application/json
+
+### 新建条目
+POST http://127.0.0.1:8080/items
+Content-Type: application/json
+
+{
+  "name": "HttpFX",
+  "enabled": true
+}
